@@ -1,0 +1,266 @@
+<style>
+  @import url(https://fonts.bunny.net/css?family=noto-sans-mono:400;700);
+  @layer base, mouse, demo;
+
+  @layer demo {
+    @property --rotate {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0;
+    }
+    :root {
+      color-scheme: light dark;
+      /* Theme variables */
+      --bg-dark: #000000;
+      --bg-light: #ffffff;
+      --txt-dark: #ffffff;
+      --txt-light: #1c1917; /* Slate-800 */
+      
+      --cta-dark: #38bdf8; /* Neon Sky Blue */
+      --cta-light: #0284c7; /* Premium Royal Blue */
+      
+      --clr-bg: light-dark(var(--bg-light), var(--bg-dark));
+      --clr-txt: light-dark(var(--txt-light), var(--txt-dark));
+      --cta: light-dark(var(--cta-light), var(--cta-dark));
+      
+      --mouse-color: var(--cta);
+      --first-word-color: var(--cta);
+
+      --circle-size: min(80vw, 80vh);
+      --radius: min(32vw, 32vh);
+      --letter-spacing: 2.0rem;
+      --letter-angle-delta: 5deg;
+    }
+    body {
+      height: 800svh;
+      font-family: 'Noto Sans Mono', monospace;
+    }
+
+    ul {
+      --progress-rise: clamp(0, var(--rotate) / 0.20, 1);
+      --progress-unscramble: clamp(0, (var(--rotate) - 0.20) / 0.40, 1);
+      --progress-group: clamp(0, (var(--rotate) - 0.60) / 0.30, 1);
+      
+      --current-radius: calc(var(--progress-rise) * var(--radius));
+      
+      position: fixed;
+      left: 50%;
+      top: calc(85% - var(--progress-rise) * 35%);
+      transform: translate(-50%, -50%) rotate(calc(var(--rotate) * 450deg));
+      
+      display: block;
+      width: 0;
+      height: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    ul > li {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(calc(var(--word-idx) * 72deg));
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    ul > li:first-child {
+      color: var(--first-word-color);
+    }
+    ul > li > span {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      display: inline-block;
+      white-space: nowrap;
+      font-size: 2.2rem;
+      font-weight: 700;
+      transform-origin: center center;
+      
+      /* State A parameters (letters in circle) */
+      --global-angle: calc(var(--g-idx) * 12deg);
+      --word-angle: calc(var(--word-idx) * 72deg);
+      --local-angle: calc(var(--global-angle) - var(--word-angle));
+      
+      /* Scramble parameters */
+      --letter-scramble-angle: calc((var(--l-idx) + 1) * 15deg);
+      --scramble: calc(var(--letter-scramble-angle) * (1 - var(--progress-unscramble)));
+      
+      /* State B parameters (vertical upright columns) */
+      --y-offset: calc((var(--l-idx) - (var(--word-len) - 1) / 2) * var(--letter-spacing));
+      
+      /* Cumulative rotation of the word container (li) in screen coordinates */
+      --cum-rot: calc(var(--word-idx) * 72deg + var(--rotate) * 450deg);
+      
+      /* Dynamic Interpolation */
+      --t-rot-1: calc(var(--local-angle) * (1 - var(--progress-group)) + var(--scramble));
+      --t-rot-2: calc(-1 * var(--cum-rot) * var(--progress-group));
+      --t-y: calc(var(--y-offset) * var(--progress-group));
+      
+      transform: translate(-50%, -50%) 
+                 rotate(var(--t-rot-1)) 
+                 translateY(calc(-1 * var(--current-radius))) 
+                 rotate(var(--t-rot-2)) 
+                 translateY(var(--t-y));
+    }
+
+    @keyframes --scroll-rotate {
+      100% {
+        --rotate: 1;
+      }
+    }
+  }
+
+  @layer mouse {
+    .mouse {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: block;
+      width: 50px;
+      height: 50px;
+      opacity: 0.8;
+      color: var(--mouse-color);
+      display: none;
+      animation-name: mouse-fade;
+      animation-duration: 0.2s;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+      animation-timeline: scroll(root block);
+      z-index: 10;
+      @supports (animation-timeline: scroll()) {
+        display: block;
+      }
+    }
+    @keyframes mouse-fade {
+      0% {
+        opacity: 0.8;
+      }
+      15% {
+        opacity: 0.8;
+      }
+      30% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+  }
+
+  @layer base {
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--clr-bg);
+      color: var(--clr-txt);
+      min-height: 800svh;
+      margin: 0;
+      padding: 0;
+      display: block;
+      place-items: unset;
+      grid-template-rows: unset;
+      animation: --scroll-rotate linear;
+      animation-timeline: scroll(root block);
+    }
+
+    @supports not (animation-timeline: scroll()) {
+      body::before {
+        content: "Браузер не поддерживает CSS Scroll-driven Animations";
+        position: fixed;
+        top: 2rem;
+        left: 50%;
+        translate: -50% 0;
+        font-size: 1.5rem;
+        color: red;
+        z-index: 100;
+      }
+    }
+    footer a {
+      font-size: 0.8rem;
+      color: var(--cta);
+      z-index: 2;
+      display: block;
+      transition: scale 150ms ease-in-out;
+    }
+    footer a:hover {
+      scale: 2;
+    }
+  }
+</style>
+<ul style="--total-letters: 30; --total-words: 5;">
+  <li style="--word-idx: 0; --word-len: 7;">
+    <span style="--g-idx: 0; --l-idx: 0;" aria-hidden="true">Р</span>
+    <span style="--g-idx: 1; --l-idx: 1;" aria-hidden="true">а</span>
+    <span style="--g-idx: 2; --l-idx: 2;" aria-hidden="true">д</span>
+    <span style="--g-idx: 3; --l-idx: 3;" aria-hidden="true">о</span>
+    <span style="--g-idx: 4; --l-idx: 4;" aria-hidden="true">с</span>
+    <span style="--g-idx: 5; --l-idx: 5;" aria-hidden="true">т</span>
+    <span style="--g-idx: 6; --l-idx: 6;" aria-hidden="true">ь</span>
+  </li>
+  <li style="--word-idx: 1; --word-len: 8;">
+    <span style="--g-idx: 7; --l-idx: 0;" aria-hidden="true">г</span>
+    <span style="--g-idx: 8; --l-idx: 1;" aria-hidden="true">р</span>
+    <span style="--g-idx: 9; --l-idx: 2;" aria-hidden="true">у</span>
+    <span style="--g-idx: 10; --l-idx: 3;" aria-hidden="true">с</span>
+    <span style="--g-idx: 11; --l-idx: 4;" aria-hidden="true">т</span>
+    <span style="--g-idx: 12; --l-idx: 5;" aria-hidden="true">н</span>
+    <span style="--g-idx: 13; --l-idx: 6;" aria-hidden="true">ы</span>
+    <span style="--g-idx: 14; --l-idx: 7;" aria-hidden="true">й</span>
+  </li>
+  <li style="--word-idx: 2; --word-len: 6;">
+    <span style="--g-idx: 15; --l-idx: 0;" aria-hidden="true">л</span>
+    <span style="--g-idx: 16; --l-idx: 1;" aria-hidden="true">е</span>
+    <span style="--g-idx: 17; --l-idx: 2;" aria-hidden="true">т</span>
+    <span style="--g-idx: 18; --l-idx: 3;" aria-hidden="true">е</span>
+    <span style="--g-idx: 19; --l-idx: 4;" aria-hidden="true">т</span>
+    <span style="--g-idx: 20; --l-idx: 5;" aria-hidden="true">ь</span>
+  </li>
+  <li style="--word-idx: 3; --word-len: 4;">
+    <span style="--g-idx: 21; --l-idx: 0;" aria-hidden="true">в</span>
+    <span style="--g-idx: 22; --l-idx: 1;" aria-hidden="true">о</span>
+    <span style="--g-idx: 23; --l-idx: 2;" aria-hidden="true">л</span>
+    <span style="--g-idx: 24; --l-idx: 3;" aria-hidden="true">к</span>
+  </li>
+  <li style="--word-idx: 4; --word-len: 5;">
+    <span style="--g-idx: 25; --l-idx: 0;" aria-hidden="true">л</span>
+    <span style="--g-idx: 26; --l-idx: 1;" aria-hidden="true">а</span>
+    <span style="--g-idx: 27; --l-idx: 2;" aria-hidden="true">м</span>
+    <span style="--g-idx: 28; --l-idx: 3;" aria-hidden="true">п</span>
+    <span style="--g-idx: 29; --l-idx: 4;" aria-hidden="true">а</span>
+  </li>
+</ul>
+
+<div class="icon">
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="40"
+    height="40"
+    viewBox="0 0 24 40"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="mouse"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path
+      d="M6 3m0 4a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-4a4 4 0 0 1 -4 -4z"
+    />
+    <path d="M12 7l0 4" />
+    <path d="M8 26l4 4l4 -4">
+      <animateTransform
+        attributeType="XML"
+        attributeName="transform"
+        type="translate"
+        values="0 0; 0 4; 0 0"
+        dur="1s"
+        repeatCount="indefinite"
+      />
+    </path>
+  </svg>
+</div>

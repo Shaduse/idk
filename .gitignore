@@ -1,0 +1,13 @@
+# Ignore video files
+*.mp4
+
+# Ignore frame and screenshot images
+*.png
+
+# Ignore office documents
+*.docx
+
+# Ignore local system/IDE directories
+.idea/
+.vscode/
+node_modules/
